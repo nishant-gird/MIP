@@ -1,9 +1,13 @@
 import { Controller, Post } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EmbeddingService } from '../ai/services/embedding.service';
 
 @Controller('seed')
 export class SeedController {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private embeddingService: EmbeddingService,
+  ) {}
 
   @Post('questions')
   async seedQuestions() {
@@ -136,9 +140,11 @@ export class SeedController {
         data: questions,
       });
 
+      await this.embeddingService.generateQuestionEmbeddings();
+
       return {
         success: true,
-        message: `Created ${created.count} questions`,
+        message: `Created ${created.count} questions and generated embeddings`,
         count: created.count,
       };
     } catch (error) {

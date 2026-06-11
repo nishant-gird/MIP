@@ -205,8 +205,8 @@ class ApiClient {
   }
 
   // AI endpoints
-  async evaluateAnswer(question: string, answer: string) {
-    return this.request("/ai/evaluate", "POST", { question, answer });
+  async evaluateAnswer(question: string, answer: string, questionId?: string) {
+    return this.request("/ai/evaluate", "POST", { question, answer, questionId });
   }
 
   async switchAIProvider(provider: string) {

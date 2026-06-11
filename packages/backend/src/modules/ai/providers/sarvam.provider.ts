@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AIProvider, AIResponse } from '../interfaces/ai-provider.interface';
+import {
+  AIProvider,
+  AIResponse,
+  EvaluationOptions,
+} from '../interfaces/ai-provider.interface';
 
 @Injectable()
 export class SarvamAIProvider implements AIProvider {
@@ -19,13 +23,14 @@ export class SarvamAIProvider implements AIProvider {
   async evaluateResponse(
     question: string,
     answer: string,
+    options?: EvaluationOptions,
   ): Promise<AIResponse> {
     if (!this.apiKey) {
       console.warn('⚠️ SARVAM_API_KEY not configured - using fallback response');
       return this.getFallbackResponse();
     }
 
-    const prompt = this.buildPrompt(question, answer);
+    const prompt = this.buildPrompt(question, answer, options);
 
     try {
       console.log('📤 Sending request to Sarvam AI...');
@@ -69,11 +74,42 @@ export class SarvamAIProvider implements AIProvider {
     }
   }
 
-  private buildPrompt(question: string, answer: string): string {
+  private buildPrompt(
+    question: string,
+    answer: string,
+    options?: EvaluationOptions,
+  ): string {
+    const ragContext = options?.ragContext
+      ? `
+RAG CONTEXT:
+Similar questions:
+${options.ragContext.similarQuestions.map((q) => `- ${q.content}`).join('\n')}
+
+Expected points:
+${options.ragContext.similarQuestions
+  .flatMap((q) => q.expectedPoints)
+  .map((point) => `- ${point}`)
+  .join('\n')}
+
+Sample strong answers:
+${options.ragContext.sampleAnswers.map((answer) => `- ${answer}`).join('\n')}
+
+Historical strengths:
+${options.ragContext.historicalPatterns.strengths.map((item) => `- ${item}`).join('\n')}
+
+Historical weaknesses:
+${options.ragContext.historicalPatterns.weaknesses.map((item) => `- ${item}`).join('\n')}
+
+Common keywords:
+${options.ragContext.historicalPatterns.commonKeywords.join(', ')}
+`
+      : '';
+
     return `You are an expert technical interviewer. Evaluate this response:
 
 Question: "${question}"
 Candidate's Answer: "${answer}"
+${ragContext}
 
 Analyze on:
 1. Correctness & accuracy
@@ -81,6 +117,8 @@ Analyze on:
 3. Depth of understanding
 4. Communication skills
 5. Problem-solving approach
+
+If RAG context is provided, use it to check whether the answer covers expected points, resembles strong sample answers, and avoids known weak patterns.
 
 Respond in this exact JSON format (choose ONE):
 

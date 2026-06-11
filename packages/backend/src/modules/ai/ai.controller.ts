@@ -9,7 +9,7 @@ export class AIController {
 
   @Post('evaluate')
   async evaluateResponse(
-    @Body() dto: { question: string; answer: string },
+    @Body() dto: { question: string; answer: string; questionId?: string },
     @Request() req,
   ) {
     if (!dto.question || !dto.answer) {
@@ -23,6 +23,7 @@ export class AIController {
       const result = await this.aiService.evaluateResponse(
         dto.question,
         dto.answer,
+        dto.questionId,
       );
 
       return {

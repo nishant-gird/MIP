@@ -20,6 +20,7 @@ interface HistoryItem {
 function Interview() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [currentQuestion, setCurrentQuestion] = useState<string>("");
+  const [currentQuestionId, setCurrentQuestionId] = useState<string | undefined>();
   const [answer, setAnswer] = useState("");
   const [evaluating, setEvaluating] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -47,6 +48,7 @@ function Interview() {
       if (data && data.length > 0) {
         const questionText = data[0].content || data[0].text || data[0].question || data[0].title;
         setCurrentQuestion(questionText);
+        setCurrentQuestionId(data[0].id);
       } else {
         // Fallback questions
         const fallbacks = [
@@ -58,6 +60,7 @@ function Interview() {
           "Where do you see yourself in 3 years, and how does this role fit?",
         ];
         setCurrentQuestion(fallbacks[questionIndex % fallbacks.length]);
+        setCurrentQuestionId(undefined);
       }
     } catch (err) {
       console.error("Failed to fetch question:", err);
@@ -71,6 +74,7 @@ function Interview() {
         "Where do you see yourself in 3 years, and how does this role fit?",
       ];
       setCurrentQuestion(fallbacks[questionIndex % fallbacks.length]);
+      setCurrentQuestionId(undefined);
     } finally {
       setLoadingQuestion(false);
     }
@@ -89,7 +93,11 @@ function Interview() {
 
     try {
       // Evaluate answer for current question
-      const data = await apiClient.evaluateAnswer(currentQuestion, answer);
+      const data = await apiClient.evaluateAnswer(
+        currentQuestion,
+        answer,
+        currentQuestionId,
+      );
 
       if (data.error) {
         throw new Error(data.error);

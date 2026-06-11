@@ -4,6 +4,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import { EmbeddingService } from './embedding.service';
 import { RetrievalService } from './retrieval.service';
 import { ContextExtractionService } from './context-extraction.service';
+import { QuestionVectorStoreService } from './question-vector-store.service';
 
 describe('RAG Integration Tests', () => {
   let module: TestingModule;
@@ -24,6 +25,7 @@ describe('RAG Integration Tests', () => {
         EmbeddingService,
         RetrievalService,
         ContextExtractionService,
+        QuestionVectorStoreService,
       ],
     }).compile();
 

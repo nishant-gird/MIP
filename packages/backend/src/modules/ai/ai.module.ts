@@ -9,6 +9,8 @@ import { EmbeddingService } from './services/embedding.service';
 import { RetrievalService } from './services/retrieval.service';
 import { ContextExtractionService } from './services/context-extraction.service';
 import { EmbeddingInitializationService } from './services/embedding-initialization.service';
+import { QueryProcessorService } from './services/query-processor.service';
+import { QuestionVectorStoreService } from './services/question-vector-store.service';
 import { PrismaModule } from '../../prisma/prisma.module';
 
 @Module({
@@ -23,7 +25,16 @@ import { PrismaModule } from '../../prisma/prisma.module';
     RetrievalService,
     ContextExtractionService,
     EmbeddingInitializationService,
+    QueryProcessorService,
+    QuestionVectorStoreService,
   ],
-  exports: [AIService, EmbeddingService, RetrievalService, ContextExtractionService],
+  exports: [
+    AIService,
+    EmbeddingService,
+    RetrievalService,
+    ContextExtractionService,
+    QueryProcessorService,
+    QuestionVectorStoreService,
+  ],
 })
 export class AIModule {}

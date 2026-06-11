@@ -2,26 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { Question } from '@prisma/client';
 import { EmbeddingService } from './embedding.service';
-
-interface ContextData {
-  similarQuestions: Array<{
-    id: string;
-    content: string;
-    expectedPoints: string[];
-  }>;
-  sampleAnswers: string[];
-  historicalPatterns: {
-    strengths: string[];
-    weaknesses: string[];
-    commonKeywords: string[];
-  };
-}
+import { RAGContext } from '../interfaces/ai-provider.interface';
+import { QuestionVectorStoreService } from './question-vector-store.service';
 
 @Injectable()
 export class RetrievalService {
   constructor(
     private prisma: PrismaService,
     private embeddingService: EmbeddingService,
+    private questionVectorStore: QuestionVectorStoreService,
   ) {}
 
   async findSimilarQuestions(
@@ -33,37 +22,23 @@ export class RetrievalService {
       question,
     );
 
-    const allQuestionsForRole = await this.prisma.question.findMany({
-      where: { role },
-    });
+    const questionsWithScores =
+      await this.questionVectorStore.searchSimilarQuestions(
+        role,
+        questionEmbedding,
+        limit,
+      );
 
-    const questionsWithScores = allQuestionsForRole
-      .filter((q) => q.embedding !== null && q.embedding !== undefined)
-      .map((q) => ({
-        ...q,
-        similarity: this.cosineSimilarity(
-          questionEmbedding,
-          (q.embedding as any) as number[],
-        ),
-      }))
-      .sort((a, b) => b.similarity - a.similarity)
-      .slice(0, limit);
-
-    const similarQuestionIds = questionsWithScores.map((q) => q.id);
-
-    return this.prisma.question.findMany({
-      where: {
-        id: { in: similarQuestionIds },
-      },
-    });
+    return questionsWithScores;
   }
 
   async getContextForEvaluation(
     question: Question,
     candidateAnswer: string,
-  ): Promise<ContextData> {
+    retrievalQuery?: string,
+  ): Promise<RAGContext> {
     const similarQuestions = await this.findSimilarQuestions(
-      question.content,
+      retrievalQuery || `${question.content}\n${candidateAnswer}`,
       question.role,
       3,
     );
@@ -131,30 +106,5 @@ export class RetrievalService {
       sampleAnswers: flatSampleAnswers,
       historicalPatterns,
     };
-  }
-
-  private cosineSimilarity(vecA: number[], vecB: number[]): number {
-    if (vecA.length !== vecB.length) {
-      throw new Error('Vectors must have the same length');
-    }
-
-    let dotProduct = 0;
-    let normA = 0;
-    let normB = 0;
-
-    for (let i = 0; i < vecA.length; i++) {
-      dotProduct += vecA[i] * vecB[i];
-      normA += vecA[i] * vecA[i];
-      normB += vecB[i] * vecB[i];
-    }
-
-    normA = Math.sqrt(normA);
-    normB = Math.sqrt(normB);
-
-    if (normA === 0 || normB === 0) {
-      return 0;
-    }
-
-    return dotProduct / (normA * normB);
   }
 }

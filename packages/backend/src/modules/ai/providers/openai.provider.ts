@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AIProvider, AIResponse } from '../interfaces/ai-provider.interface';
+import {
+  AIProvider,
+  AIResponse,
+  EvaluationOptions,
+} from '../interfaces/ai-provider.interface';
 
 @Injectable()
 export class OpenAIProvider implements AIProvider {
@@ -14,6 +18,7 @@ export class OpenAIProvider implements AIProvider {
   async evaluateResponse(
     question: string,
     answer: string,
+    options?: EvaluationOptions,
   ): Promise<AIResponse> {
     if (!this.apiKey) {
       throw new Error(
